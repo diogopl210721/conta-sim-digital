@@ -863,13 +863,14 @@ async function exportarExcel(btn) {
     views: [{ state: 'frozen', ySplit: 7 }],
   });
 
-  const colunas = ['Torre', 'Bloco', 'Apto', 'Morador', 'CPF', 'Data de Nascimento', 'E-mail', 'Telefone', 'Nº Série Medidor', 'Leitura (m³)', 'Status Medidor', 'Status Validação'];
+  const colunas = ['Torre', 'Bloco', 'Apto', 'Morador', 'CPF', 'Data de Nascimento', 'E-mail', 'Telefone', 'Nº Série Medidor', 'Leitura (m³)', 'Status Medidor', 'Status Validação', 'Aviso'];
   sheet.columns = colunas.map(c => ({ width: Math.max(14, c.length + 4) }));
   sheet.columns[3].width = 26; // Morador
   sheet.columns[6].width = 26; // E-mail
+  sheet.columns[12].width = 30; // Aviso
 
   // Faixa de topo com a cor da marca
-  sheet.mergeCells('A1:L1');
+  sheet.mergeCells('A1:M1');
   sheet.getRow(1).height = 8;
   sheet.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: FLAME } };
 
@@ -883,7 +884,7 @@ async function exportarExcel(btn) {
   sheet.getRow(2).height = 24;
 
   // Linha 3: "Conta Sim Digital" (marca) — abaixo da logo, mesma margem esquerda
-  sheet.mergeCells('A3:L3');
+  sheet.mergeCells('A3:M3');
   const marcaCell = sheet.getCell('A3');
   marcaCell.value = 'Conta Sim Digital';
   marcaCell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FF8A93A6' } };
@@ -891,7 +892,7 @@ async function exportarExcel(btn) {
   sheet.getRow(3).height = 16;
 
   // Linha 4: Nome do edifício (destaque principal) — abaixo da marca
-  sheet.mergeCells('A4:L4');
+  sheet.mergeCells('A4:M4');
   const nomeCell = sheet.getCell('A4');
   nomeCell.value = condominioAtual?.nome || '';
   nomeCell.font = { name: 'Calibri', size: 17, bold: true, color: { argb: NAVY } };
@@ -899,7 +900,7 @@ async function exportarExcel(btn) {
   sheet.getRow(4).height = 24;
 
   // Linha 5: Síndico(a) e telefone
-  sheet.mergeCells('A5:L5');
+  sheet.mergeCells('A5:M5');
   const sindicoCell = sheet.getCell('A5');
   const sindicoTexto = condominioAtual?.sindico_nome
     ? `Síndico(a): ${condominioAtual.sindico_nome}${condominioAtual?.sindico_telefone ? '  ·  ' + condominioAtual.sindico_telefone : ''}`
@@ -910,7 +911,7 @@ async function exportarExcel(btn) {
   sheet.getRow(5).height = 16;
 
   // Linha 6: Endereço do edifício
-  sheet.mergeCells('A6:L6');
+  sheet.mergeCells('A6:M6');
   const enderecoCell = sheet.getCell('A6');
   enderecoCell.value = [condominioAtual?.endereco, condominioAtual?.cidade].filter(Boolean).join(' — ');
   enderecoCell.font = { name: 'Calibri', size: 10, italic: true, color: { argb: 'FF8A93A6' } };
@@ -946,6 +947,7 @@ async function exportarExcel(btn) {
       medidor?.numero_serie || '', formatarLeituraM3(medidor?.leitura_m3),
       medidorOk ? 'Capturado' : 'Pendente',
       validadoOk ? 'Validado' : (morador?.dados_confirmados ? 'Em andamento' : 'Aguardando'),
+      u.aviso_nao_morador_em ? `⚠️ Não é mais morador (${new Date(u.aviso_nao_morador_em).toLocaleDateString('pt-BR')})` : '',
     ]);
     row.height = 20;
     row.eachCell((cell, colNumber) => {
@@ -973,10 +975,16 @@ async function exportarExcel(btn) {
         cell.font.color = { argb: corTxt };
         cell.font.bold = true;
       }
+      if (colNumber === 13 && u.aviso_nao_morador_em) {
+        cell.alignment.horizontal = 'center';
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFEE2E2' } };
+        cell.font.color = { argb: 'FFB91C1C' };
+        cell.font.bold = true;
+      }
     });
   }
 
-  sheet.autoFilter = { from: 'A7', to: `L${7 + (unidades || []).length}` };
+  sheet.autoFilter = { from: 'A7', to: `M${7 + (unidades || []).length}` };
 
   // ---------- Aba Resumo (layout tipo dashboard) ----------
   const totalUnidades = (unidades || []).length;
