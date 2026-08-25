@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
 <title>Cadastro do morador — Conta Sim Digital</title>
-<link rel="stylesheet" href="assets/css/style.css?v=76">
+<link rel="stylesheet" href="assets/css/style.css?v=77">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
@@ -67,12 +67,13 @@
           🚪 Não sou morador deste edifício
         </button>
       </div>
+    </div>
 
-      <div id="confirmacaoAvisoEnviado" style="display:none; text-align:center; padding:20px 0;">
-        <div style="font-size:44px; margin-bottom:10px;">✅</div>
-        <h2>Obrigado pelo aviso!</h2>
-        <p>Isso ajuda a manter o cadastro do condomínio atualizado.</p>
-      </div>
+    <!-- ETAPA: agradecimento pelo aviso de não-morador (reutilizada de qualquer tela) -->
+    <div id="etapaAvisoNaoMorador" style="display:none; text-align:center; padding:20px 0;">
+      <div style="font-size:44px; margin-bottom:10px;">✅</div>
+      <h2>Obrigado pelo aviso!</h2>
+      <p>Isso ajuda a manter o cadastro do condomínio atualizado.</p>
     </div>
 
     <!-- ETAPA: validar CPF -->
@@ -85,6 +86,11 @@
       </div>
       <p class="muted" id="tentativasRestantes" style="font-size:14px;"></p>
       <button class="btn btn-primary btn-block" onclick="validarCpf()">Confirmar</button>
+
+      <button type="button" class="btn btn-block" onclick="reportarNaoMoradorUnidade()" id="btnNaoMoradorCpf"
+        style="margin-top:12px; background:var(--danger); border-color:var(--danger); color:#fff;">
+        🚪 Não sou morador deste edifício
+      </button>
     </div>
 
     <!-- ETAPA: cadastro do zero -->
@@ -218,7 +224,7 @@
   </div>
 </div>
 
-<script src="assets/js/supabase-client.js?v=76"></script>
+<script src="assets/js/supabase-client.js?v=77"></script>
 <script>
 const params = new URLSearchParams(window.location.search);
 const token = params.get('token');
@@ -233,7 +239,7 @@ let docBase64 = null, docMediaType = null, docUrl = null;
 let selfieBase64 = null, selfieMediaType = null;
 let verificacaoNome = {};
 
-const ETAPAS = ['carregando','localizar','cpf','cadastroZero','confirmar','documento','selfie','concluido','jaConcluido'];
+const ETAPAS = ['carregando','localizar','cpf','cadastroZero','confirmar','documento','selfie','concluido','jaConcluido','avisoNaoMorador'];
 function mostrarEtapa(nome, passoVisual) {
   ETAPAS.forEach(e => document.getElementById('etapa' + e.charAt(0).toUpperCase() + e.slice(1)).style.display = (e === nome ? 'block' : 'none'));
   if (passoVisual) atualizarDial(passoVisual);
@@ -343,9 +349,30 @@ async function reportarNaoMorador() {
     return;
   }
 
-  document.getElementById('localizarConteudo').style.display = 'none';
   document.querySelector('.medidor-dial').style.display = 'none';
-  document.getElementById('confirmacaoAvisoEnviado').style.display = 'block';
+  document.getElementById('faixaUnidade').style.display = 'none';
+  mostrarEtapa('avisoNaoMorador');
+}
+
+// Versão usada quando a unidade já está identificada (link individual, ou já
+// digitou o apto no link geral) — marca essa unidade específica, sem precisar
+// perguntar nada de novo pra pessoa.
+async function reportarNaoMoradorUnidade() {
+  const btn = document.getElementById('btnNaoMoradorCpf');
+  btn.disabled = true;
+  btn.style.opacity = '0.6';
+
+  const { error } = await sb.rpc('csd_rpc_reportar_nao_morador_unidade', { p_unidade_id: unidadeId });
+  if (error) {
+    toast('Erro ao enviar aviso. Tente novamente.', 'error');
+    btn.disabled = false;
+    btn.style.opacity = '1';
+    return;
+  }
+
+  document.querySelector('.medidor-dial').style.display = 'none';
+  document.getElementById('faixaUnidade').style.display = 'none';
+  mostrarEtapa('avisoNaoMorador');
 }
 
 async function validarCpf() {
